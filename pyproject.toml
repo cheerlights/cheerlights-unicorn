@@ -1,0 +1,67 @@
+[project]
+name = "cheerlights-unicorn"
+version = "0.1.0"
+description = "CheerLights for the Pimoroni Galactic Unicorn (Raspberry Pi Pico W with a 53 by 11 RGB LED matrix): guided terminal setup and a MicroPython program with sixteen animated scenes"
+readme = "README.md"
+license = "MIT AND OFL-1.1"  # OFL-1.1: the CheerLights Pixel font in device/cheerlights_pixel.py
+license-files = ["LICENSE", "LICENSE-FONT"]
+authors = [{ name = "Hans Scharler" }]
+requires-python = ">=3.10"
+keywords = [
+    "cheerlights", "pimoroni", "galactic unicorn", "raspberry pi pico w", "pico w", "rp2040", "micropython",
+    "led matrix", "rgb led matrix", "led display", "pixel art", "pixel font", "christmas lights", "holiday lights",
+    "iot", "mqtt", "thingspeak",
+]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: Implementation :: MicroPython",
+    "Topic :: Home Automation",
+    "Topic :: System :: Hardware",
+    "Operating System :: OS Independent",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: End Users/Desktop",
+]
+dependencies = [
+    # the tool uses mpremote's serial transport directly, so it stays on a tested minor version
+    "mpremote>=1.29.0,<1.30",
+    "platformdirs>=4.3.7",
+    "pyserial>=3.5",
+    "rich>=15.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/cheerlights/cheerlights-unicorn"
+CheerLights = "https://cheerlights.com/"
+
+[project.scripts]
+cheerlights-unicorn = "cheerlights_unicorn.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.1",
+    "ruff>=0.14.6",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["src/cheerlights_unicorn/device/cheerlights_pixel.py"]  # built by cheerlights-pixel-font
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]  # the formatter keeps code lines short; long messages stay whole
+
+[tool.ruff.lint.per-file-ignores]
+# MicroPython code: no f-string changes or newer syntax it lacks; F821: viper's ptr8 and ptr32
+"src/cheerlights_unicorn/device/*" = ["UP", "SIM", "B905", "F821"]
+# app.py claims the grid's memory before it loads the other modules
+"src/cheerlights_unicorn/device/app.py" = ["E402", "I001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
