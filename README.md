@@ -6,6 +6,8 @@ Turn a Pimoroni Galactic Unicorn (a Raspberry Pi Pico W with a 53 by 11 RGB LED 
 
 ![Sixteen scenes on a 53 by 11 LED grid: fire, light bulbs on a wire, scrolling text, a train carrying presents, snow with trees, fireworks, waves of color, ripples, twinkling stars, comets, a slow glow, a night city with a cassette, and the color's name](https://raw.githubusercontent.com/cheerlights/cheerlights-unicorn/main/docs/images/scenes.gif)
 
+[Watch the video](https://www.youtube.com/watch?v=y08YkPEK8hY): the setup, the buttons, and all sixteen scenes in three minutes.
+
 ## What you need
 
 - A Pimoroni Galactic Unicorn.
