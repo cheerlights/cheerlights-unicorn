@@ -290,3 +290,68 @@ def test_check_refuses(key, value):
 def test_clean_keeps_good_values_and_drops_bad_ones():
     got = settings.clean({"scene": "snow", "brightness": 900, "extra": True})
     assert got == {**settings.DEFAULTS, "scene": "snow"}
+
+
+class FakeChannel:
+    """A synth channel that records each call and whether interrupts were off when it came."""
+
+    SINE = TRIANGLE = SQUARE = NOISE = SAW = 1
+
+    def __init__(self, number, calls):
+        self.number, self.calls = number, calls
+
+    def __getattr__(self, name):
+        return lambda *a, **k: self.calls.append((self.number, name, sound.machine.irq_off))
+
+
+class FakeUnicorn:
+    def __init__(self):
+        self.calls = []
+
+    def set_volume(self, volume):
+        pass
+
+    def synth_channel(self, number):
+        return FakeChannel(number, self.calls)
+
+    def play_synth(self):
+        pass
+
+
+def test_notes_start_and_stop_with_interrupts_off():
+    # The audio interrupt reads a channel while trigger_attack writes it; landing between the writes can hold a
+    # note at full volume. Every change to a channel happens with interrupts off.
+    board = FakeUnicorn()
+    s = sound.Sound(board, 30, frame_ms=40)
+    board.calls.clear()
+    s.color("red")
+    for _ in range(40):
+        s.frame()
+    starts = [c for c in board.calls if c[1] == "trigger_attack"]
+    stops = [c for c in board.calls if c[1] == "trigger_release"]
+    assert [c[0] for c in starts] == [0, 1, 2]
+    assert sorted(c[0] for c in stops) == [0, 1, 2]
+    assert all(irq_off for _, _, irq_off in starts + stops)
+    assert not sound.machine.irq_off
+
+
+def test_each_note_is_released_once_it_has_rung_out():
+    board = FakeUnicorn()
+    s = sound.Sound(board, 30, frame_ms=40)
+    board.calls.clear()
+    s.play("bell0", 523)
+    attack, decay = sound.EFFECTS["bell0"][2:4]
+    rung = int((attack + decay) * 1000 // 40)
+    for frame in range(1, rung + 4):
+        s.frame()
+        released = any(c[1] == "trigger_release" for c in board.calls)
+        assert released == (frame >= rung + 2), frame
+    # a note played again before its release starts the wait over
+    board.calls.clear()
+    s.play("bell0", 523)
+    for _ in range(rung):
+        s.frame()
+    s.play("bell0", 587)
+    for _ in range(rung):
+        s.frame()
+    assert not any(c[1] == "trigger_release" for c in board.calls)

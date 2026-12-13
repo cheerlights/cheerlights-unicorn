@@ -56,7 +56,7 @@ class Panel:
         self.save = save
         self.out = array("I", [0] * CELLS)
         self.graphics = PicoGraphics(DISPLAY_GALACTIC_UNICORN, buffer=self.out)
-        self.sound = Sound(unicorn, cfg["volume"])
+        self.sound = Sound(unicorn, cfg["volume"], FRAME_MS)
         self.colors = []
         self.hello = Hello(self.out) if hello else None  # the power-up show, until the first color is in
         self.scene = None

@@ -1,6 +1,8 @@
 # Sounds from the board's speaker, made with its built-in eight-channel synth: a chime for each color,
 # a train whistle, a firework's pop, and the voices of the lo-fi tune.
 
+import machine
+
 # A three-note chime for each color, as notes of a scale that sounds good in any order.
 CHIMES = {
     "red": (0, 2, 4),
@@ -46,11 +48,13 @@ def chime(name):
 class Sound:
     GAP = 4  # frames between a chime's notes
 
-    def __init__(self, unicorn, volume):
+    def __init__(self, unicorn, volume, frame_ms=40):
         self.unicorn = unicorn
+        self.frame_ms = frame_ms
         self.channels = None
         self.voices = EFFECTS
         self.queue = []  # (frames to wait, voice, hertz)
+        self.ringing = {}  # channel number: frames until its note has rung out and the channel is released
         self.set_volume(volume)
 
     def set_volume(self, volume):
@@ -72,7 +76,8 @@ class Sound:
         if self.channels is None:
             return
         for c in self.channels:
-            c.trigger_release()
+            untouched(c.trigger_release)
+        self.ringing = {}
         for number, waves, attack, decay, release, loud in self.voices.values():
             c = self.channels[number]
             shape = 0
@@ -82,11 +87,18 @@ class Sound:
 
     def play(self, voice, hz, loud=1.0):
         if self.volume and voice in self.voices:
-            settings = self.voices[voice]
-            c = self.channels[settings[0]]
-            c.frequency(hz)
-            c.volume(settings[5] * loud)
-            c.trigger_attack()
+            number, _, attack, decay, _, level = self.voices[voice]
+            c = self.channels[number]
+
+            def start():
+                c.frequency(hz)
+                c.volume(level * loud)
+                c.trigger_attack()
+
+            untouched(start)
+            # Once the note has rung out, release the channel: a level left behind by any path then fades in the
+            # release time instead of sounding until the next note on that channel.
+            self.ringing[number] = int((attack + decay) * 1000 // self.frame_ms) + 2
 
     def color(self, name):
         if self.volume and self.voices is EFFECTS:
@@ -108,3 +120,22 @@ class Sound:
                 if wait <= 0:
                     self.play(voice, hz)
             self.queue = [(wait - 1, voice, hz) for wait, voice, hz in self.queue if wait > 0]
+        for number in list(self.ringing):
+            self.ringing[number] -= 1
+            if self.ringing[number] <= 0:
+                del self.ringing[number]
+                untouched(self.channels[number].trigger_release)
+
+
+def untouched(change):
+    """Run a change to a synth channel with interrupts held off.
+
+    The synth's audio interrupt reads a channel's envelope while the main program writes it, and its trigger
+    functions write the phase before the timing. An interrupt landing between those writes sees the new phase with
+    the old timing, and the note can stay at full volume. Holding interrupts off for these few microseconds makes
+    each change whole."""
+    state = machine.disable_irq()
+    try:
+        change()
+    finally:
+        machine.enable_irq(state)
