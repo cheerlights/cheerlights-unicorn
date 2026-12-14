@@ -30,8 +30,10 @@ PROGRAM_FILES = (
     "mqtt.py",
     "colors.py",
     "cheerlights_pixel.py",
+    "watch.py",
     "main.py",  # last, so a copy that is cut short does not leave a board that starts half a program
 )
+ADDED_LATER = ("watch.py",)  # a board set up by an earlier version does not have these yet
 OURS = b"cheerlights-unicorn"  # our main.py names this tool; other programs have a main.py too
 
 
@@ -83,7 +85,7 @@ class Info:
 
     @property
     def has_program(self) -> bool:
-        return self.main_is_ours and all(f in self.files for f in PROGRAM_FILES)
+        return self.main_is_ours and all(f in self.files for f in PROGRAM_FILES if f not in ADDED_LATER)
 
 
 INFO_CODE = """

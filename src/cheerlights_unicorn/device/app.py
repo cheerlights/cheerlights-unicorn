@@ -22,6 +22,7 @@ except ImportError:  # MicroPython before 1.21
 from array import array
 
 import settings
+import watch
 from colors import parse_hex
 from feed import Feed, log
 from grid import CELLS, Color, centered, draw_columns, fill, shade
@@ -207,6 +208,7 @@ class Panel:
 
     def frame(self):
         self.tick += 1
+        watch.frames += 1
         self.read_buttons()
         self.save_settings()
         if self.tick % 5 == 0:

@@ -133,6 +133,11 @@ def test_has_program_needs_our_main():
     assert not board.parse_info(repr((*NEW, files[1:], True))).has_program
 
 
+def test_a_board_from_an_earlier_version_has_our_program():
+    files = [f for f in board.PROGRAM_FILES if f != "watch.py"]
+    assert board.parse_info(repr((*NEW, files, True))).has_program
+
+
 def test_pico_2_w_gets_its_own_firmware():
     info = board.parse_info(repr(("RPI_PICO2_W", "Raspberry Pi Pico 2 W with RP2350", *NEW[2:], [], False)))
     assert info.firmware_build == "pico2_w_galactic"

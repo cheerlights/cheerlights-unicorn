@@ -34,6 +34,7 @@ The setup has six steps:
 
 After setup, the board runs on its own from any USB power supply.
 The display changes as soon as anyone sets a new CheerLights color.
+If other software on a computer stops the program over USB, the display holds still, and the board restarts itself after about two minutes.
 
 ## Scenes
 
