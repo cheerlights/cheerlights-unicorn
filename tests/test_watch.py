@@ -13,6 +13,7 @@ def board(monkeypatch):
 
     def timer(period, callback):
         board.period, board.timer = period, callback
+        return types.SimpleNamespace(deinit=lambda: setattr(board, "timer", None))
 
     def reset():
         board.resets += 1
@@ -34,7 +35,8 @@ def board(monkeypatch):
         for _ in range(seconds * 1000 // board.period):
             board.now += board.period
             watch.frames += drawing
-            board.timer(None)
+            if board.timer:
+                board.timer(None)
 
     board.wait = wait
     yield board
@@ -64,6 +66,37 @@ def test_a_slow_network_is_not_a_stopped_program(board):
 def test_a_board_someone_is_using_is_left_alone(board):
     board.wait(60, drawing=True)
     board.session.os = "a module"  # what a tool's "import os" does
+    board.wait(3600, drawing=False)
+    assert board.resets == 0
+
+
+def test_someone_at_the_repl_is_warned_once_before_the_restart(board, capsys):
+    board.wait(60, drawing=True)
+    board.wait(80, drawing=False)
+    assert capsys.readouterr().out == ""
+    board.wait(10, drawing=False)
+    assert "watch.stop()" in capsys.readouterr().out
+    board.wait(20, drawing=False)
+    assert capsys.readouterr().out == ""
+    assert board.resets == 0
+    board.wait(10, drawing=False)
+    assert board.resets == 1
+
+
+def test_the_warning_comes_again_after_the_program_runs_again(board, capsys):
+    board.wait(100, drawing=False)
+    assert "watch.stop()" in capsys.readouterr().out
+    board.wait(10, drawing=True)
+    board.wait(100, drawing=False)
+    assert "watch.stop()" in capsys.readouterr().out
+
+
+def test_stop_keeps_the_board_stopped(board):
+    board.wait(100, drawing=False)
+    import watch
+
+    watch.stop()
+    watch.stop()  # a second call does nothing
     board.wait(3600, drawing=False)
     assert board.resets == 0
 
