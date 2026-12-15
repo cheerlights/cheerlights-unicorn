@@ -1,6 +1,6 @@
 [project]
 name = "cheerlights-unicorn"
-version = "0.1.1"
+version = "0.1.2"
 description = "CheerLights for the Pimoroni Galactic Unicorn (Raspberry Pi Pico W with a 53 by 11 RGB LED matrix): guided terminal setup and a MicroPython program with sixteen animated scenes"
 readme = "README.md"
 license = "MIT AND OFL-1.1"  # OFL-1.1: the CheerLights Pixel font in device/cheerlights_pixel.py
